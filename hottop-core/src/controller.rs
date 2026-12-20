@@ -34,7 +34,9 @@ pub fn spawn<R: Roaster + Send + 'static>(mut dev: R, tick: Duration) -> Handle 
     let (err_tx, err_rx) = unbounded::<String>();
 
     let join = thread::spawn(move || {
-        let mut desired = Command::safe_state();
+        // Idle until told otherwise: connecting must not start motors.
+        // (Fault fallback still uses Command::safe_state().)
+        let mut desired = Command::default();
         let mut consecutive_errors = 0u32;
         loop {
             // keep only the latest requested command

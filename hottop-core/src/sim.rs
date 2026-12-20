@@ -28,6 +28,6 @@ impl Roaster for SimRoaster {
         let airflow = 0.01 + cmd.main_fan as f32 * 0.004;
         self.env += (heat - cool - (self.env - self.ambient) * airflow) * dt;
         self.bean += (self.env - self.bean) * 0.05 * dt;
-        Ok(Reading { bean_temp_c: self.bean.round(), env_temp_c: self.env.round(), state: *cmd })
+        Ok(Reading { bean_temp_c: self.bean.round(), env_temp_c: self.env.round(), state: *cmd, raw: cmd.encode() })
     }
 }

@@ -3,6 +3,7 @@
 //!   hottop-cli <port>                    monitor (drum + fans on, heater OFF)
 //!   hottop-cli --probe <port>            step through cooling / solenoid / heater
 //!   hottop-cli --probe --sim             dry-run the probe against the simulator
+//!   add --raw to the probe to print each packet as hex
 //!
 //! Plain monitor mode never turns the heater on. Probe mode turns it on at
 //! 10% for a few seconds, only after you type "yes".
@@ -19,8 +20,9 @@ use std::time::{Duration, Instant};
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let probe = args.iter().any(|a| a == "--probe");
-    let target = args.iter().find(|a| *a != "--probe").cloned().unwrap_or_else(|| {
-        eprintln!("usage: hottop-cli [--probe] --sim | <serial-port>");
+    let raw = args.iter().any(|a| a == "--raw");
+    let target = args.iter().find(|a| *a != "--probe" && *a != "--raw").cloned().unwrap_or_else(|| {
+        eprintln!("usage: hottop-cli [--probe] [--raw] --sim | <serial-port>");
         std::process::exit(2);
     });
 
@@ -43,7 +45,7 @@ fn main() {
     };
 
     if probe {
-        run_probe(&handle, &stop);
+        run_probe(&handle, &stop, raw);
     } else {
         run_monitor(&handle, &stop);
     }
@@ -74,58 +76,35 @@ fn run_monitor(handle: &Handle, stop: &AtomicBool) {
 
 // ---------------------------------------------------------------- probe
 
+// ---------------------------------------------------------------- probe
+
+/// Readings discarded after each command change: the controller may be
+/// mid-exchange with the old command, and the roaster's report trails by one.
+const SETTLE: usize = 2;
+
 struct Step {
     name: &'static str,
     cmd: Command,
     readings: usize,
     hint: &'static str,
-    /// Does the roaster's reported state reflect what we asked for?
-    check: fn(&Command) -> bool,
     heater_step: bool,
 }
 
 fn steps() -> Vec<Step> {
-    let b = baseline();
+    let off = Command::default();
     vec![
+        Step { name: "everything OFF", cmd: off, readings: 3, hint: "drum, fans and cooling should all stop", heater_step: false },
+        Step { name: "drum only", cmd: Command { drum: true, ..off }, readings: 3, hint: "drum turns, nothing else", heater_step: false },
+        Step { name: "fan (byte 11) = 5 only", cmd: Command { fan: 5, ..off }, readings: 3, hint: "note any airflow change", heater_step: false },
+        Step { name: "main fan (byte 12) = 5 only", cmd: Command { main_fan: 5, ..off }, readings: 3, hint: "note any airflow change", heater_step: false },
+        Step { name: "cooling only", cmd: Command { cooling: true, ..off }, readings: 3, hint: "cooling tray motor / stirrer", heater_step: false },
+        Step { name: "solenoid only", cmd: Command { solenoid: true, ..off }, readings: 3, hint: "a click; the drop door may open", heater_step: false },
         Step {
-            name: "baseline (drum + fans)",
-            cmd: b,
-            readings: 4,
-            hint: "drum turning, fans running",
-            check: |s| s.drum && s.fan == 5 && s.main_fan == 5 && !s.cooling && !s.solenoid && s.heater == 0,
-            heater_step: false,
-        },
-        Step {
-            name: "cooling motor ON",
-            cmd: Command { cooling: true, ..b },
+            name: "heater 10% (drum + main fan on)",
+            cmd: Command { heater: 10, main_fan: 5, drum: true, ..off },
             readings: 6,
-            hint: "listen for the cooling tray motor / stirrer",
-            check: |s| s.cooling,
-            heater_step: false,
-        },
-        Step {
-            name: "solenoid ON",
-            cmd: Command { solenoid: true, ..b },
-            readings: 4,
-            hint: "listen for a click; the bean drop door may open",
-            check: |s| s.solenoid,
-            heater_step: false,
-        },
-        Step {
-            name: "heater 10%",
-            cmd: Command { heater: 10, ..b },
-            readings: 8,
-            hint: "element warms; ET should start creeping up; feel the exhaust",
-            check: |s| s.heater == 10,
+            hint: "element warms; ET creeps up; feel the exhaust",
             heater_step: true,
-        },
-        Step {
-            name: "heater OFF",
-            cmd: b,
-            readings: 3,
-            hint: "heater reported 0",
-            check: |s| s.heater == 0,
-            heater_step: false,
         },
     ]
 }
@@ -138,15 +117,29 @@ fn confirm(prompt: &str) -> bool {
     line.trim() == "yes"
 }
 
-fn run_probe(handle: &Handle, stop: &AtomicBool) {
+fn field_diffs(rep: &Command, want: &Command) -> String {
+    let mut d: Vec<String> = Vec::new();
+    if rep.heater != want.heater { d.push(format!("heater {} (want {})", rep.heater, want.heater)); }
+    if rep.fan != want.fan { d.push(format!("fan {} (want {})", rep.fan, want.fan)); }
+    if rep.main_fan != want.main_fan { d.push(format!("main fan {} (want {})", rep.main_fan, want.main_fan)); }
+    if rep.drum != want.drum { d.push(format!("drum {} (want {})", rep.drum as u8, want.drum as u8)); }
+    if rep.cooling != want.cooling { d.push(format!("cooling {} (want {})", rep.cooling as u8, want.cooling as u8)); }
+    if rep.solenoid != want.solenoid { d.push(format!("solenoid {} (want {})", rep.solenoid as u8, want.solenoid as u8)); }
+    d.join(", ")
+}
+
+fn run_probe(handle: &Handle, stop: &AtomicBool, raw: bool) {
     println!("PROBE MODE");
     println!("Make sure the drum is EMPTY, the roaster is on a stable surface, and the chaff tray is in place.");
+    println!("Power-cycle the roaster before starting so it begins from a clean state.");
+    println!("Each step changes ONE thing. Note what you hear, see or feel in each step.");
     if !confirm("Ready?") {
         println!("Aborted.");
         return;
     }
 
     let mut summary: Vec<(&'static str, String)> = Vec::new();
+    let mut prev_raw: Option<[u8; 36]> = None;
 
     'steps: for step in steps() {
         if stop.load(Ordering::SeqCst) {
@@ -154,20 +147,24 @@ fn run_probe(handle: &Handle, stop: &AtomicBool) {
         }
         if step.heater_step {
             println!();
-            println!("HEATER TEST: 10% for about {} seconds. Keep a hand near the power switch.", step.readings);
+            println!("HEATER TEST: 10% for about {} seconds. Keep a hand near the power switch.", SETTLE + step.readings);
             if !confirm("Proceed with heater?") {
                 summary.push((step.name, "SKIPPED".into()));
-                break 'steps; // don't run later steps that assume heater state
+                break 'steps;
             }
         }
 
         println!("\n== {} -- {}", step.name, step.hint);
-        println!("  #   BT    ET | rep: heat fan main drum cool sol | matches");
+        println!("  #   BT    ET | reported: heat fan main drum cool sol | status");
+
+        // Drop readings that queued up while we waited, then change the command.
+        while handle.readings.try_recv().is_ok() {}
         let _ = handle.commands.send(step.cmd);
 
-        let mut last_ok = false;
+        let total = SETTLE + step.readings;
         let mut got = 0usize;
-        while got < step.readings {
+        let mut last_state: Option<Command> = None;
+        while got < total {
             if stop.load(Ordering::SeqCst) {
                 summary.push((step.name, "INTERRUPTED".into()));
                 break 'steps;
@@ -183,23 +180,37 @@ fn run_probe(handle: &Handle, stop: &AtomicBool) {
             };
             got += 1;
             let s = r.state;
-            last_ok = (step.check)(&s);
+            let settling = got <= SETTLE;
+            if !settling {
+                last_state = Some(s);
+            }
+            let status = if settling { "settling" } else if s == step.cmd { "match" } else { "DIFFERS" };
             println!(
-                " {:2} {:5.0} {:5.0} |      {:4} {:3} {:4} {:4} {:4} {:3} | {}",
-                got,
-                r.bean_temp_c,
-                r.env_temp_c,
-                s.heater,
-                s.fan,
-                s.main_fan,
-                s.drum as u8,
-                s.cooling as u8,
-                s.solenoid as u8,
-                // the first reading may still reflect the previous command
-                if last_ok { "yes" } else if got == 1 { "(lag?)" } else { "NO" }
+                " {:2} {:5.0} {:5.0} |          {:4} {:3} {:4} {:4} {:4} {:3} | {}",
+                got, r.bean_temp_c, r.env_temp_c, s.heater, s.fan, s.main_fan,
+                s.drum as u8, s.cooling as u8, s.solenoid as u8, status
             );
+            if let Some(p) = prev_raw {
+                if p != r.raw {
+                    let ch: Vec<String> = (0..r.raw.len())
+                        .filter(|&i| p[i] != r.raw[i])
+                        .map(|i| format!("[{i}] {:02X}->{:02X}", p[i], r.raw[i]))
+                        .collect();
+                    println!("     CHANGED {}", ch.join("  "));
+                }
+            }
+            if raw {
+                let hex: Vec<String> = r.raw.iter().map(|b| format!("{b:02X}")).collect();
+                println!("     RAW {}", hex.join(" "));
+            }
+            prev_raw = Some(r.raw);
         }
-        summary.push((step.name, if last_ok { "reported state matches".into() } else { "MISMATCH".into() }));
+        let res = match last_state {
+            Some(s) if s == step.cmd => "reported state matches".to_string(),
+            Some(s) => format!("differs: {}", field_diffs(&s, &step.cmd)),
+            None => "NO READINGS".to_string(),
+        };
+        summary.push((step.name, res));
     }
 
     // Always return to a safe command before summarising.
@@ -207,10 +218,9 @@ fn run_probe(handle: &Handle, stop: &AtomicBool) {
 
     println!("\n==== SUMMARY ====");
     for (name, res) in &summary {
-        println!("{name:28} {res}");
+        println!("{name:34} {res}");
     }
     println!();
-    println!("Also note what you OBSERVED for each step (sound, click, heat). The reported state only");
-    println!("proves the roaster echoed the byte; your eyes and ears prove the byte does what we think.");
-    println!("A MISMATCH on a step means that control byte's offset is probably wrong.");
+    println!("Also note what you OBSERVED in each step (sound, click, airflow, heat).");
+    println!("CHANGED lines show which packet bytes moved, which tells us the true reply layout.");
 }

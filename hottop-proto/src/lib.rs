@@ -52,11 +52,19 @@ impl Command {
 }
 
 /// What the roaster reports.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Reading {
     pub bean_temp_c: f32,
     pub env_temp_c: f32,
     pub state: Command,
+    /// The exact 36 bytes received, for diagnostics.
+    pub raw: [u8; PACKET_LEN],
+}
+
+impl Default for Reading {
+    fn default() -> Self {
+        Self { bean_temp_c: 0.0, env_temp_c: 0.0, state: Command::default(), raw: [0; PACKET_LEN] }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -104,6 +112,7 @@ pub fn decode(buf: &[u8]) -> Result<Reading, DecodeError> {
             drum: buf[off::DRUM] != 0,
             cooling: buf[off::COOLING] != 0,
         },
+        raw: arr,
     })
 }
 
