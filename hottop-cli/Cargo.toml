@@ -5,3 +5,4 @@ edition = "2021"
 
 [dependencies]
 hottop-core = { path = "../hottop-core" }
+ctrlc = "3"

@@ -18,4 +18,3 @@ Workspace layout
     cargo run -p hottop-cli -- --sim
     ls /dev/ttyUSB*                      # plug in the roaster first
     cargo run -p hottop-cli -- /dev/ttyUSB0
-# hottop
