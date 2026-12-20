@@ -1,0 +1,3 @@
+[workspace]
+resolver = "2"
+members = ["hottop-proto", "hottop-core", "hottop-cli"]

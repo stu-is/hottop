@@ -1,0 +1,7 @@
+[package]
+name = "hottop-cli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+hottop-core = { path = "../hottop-core" }

@@ -1,0 +1,13 @@
+[package]
+name = "hottop-core"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["serial"]
+serial = ["dep:serialport"]
+
+[dependencies]
+hottop-proto = { path = "../hottop-proto" }
+crossbeam-channel = "0.5"
+serialport = { version = "4", optional = true, default-features = false }
