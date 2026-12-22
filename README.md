@@ -12,6 +12,8 @@ Workspace layout
     cargo run -p hottop-cli -- --probe --raw /dev/ttyUSB0    # one control at a time
     cargo run -p hottop-cli -- --control --sim               # try control mode safely first
     cargo run -p hottop-cli -- --control /dev/ttyUSB0        # interactive, heater enabled
+    cargo run -p hottop-cli -- --control --plain --sim       # simple scrolling output instead of split screen
+In control mode `cool on` runs the cooling agitator and sets fan 10 (the fan also runs the cooling fan); lower it afterwards with `fan N`.
 Control options: --max-heater N (default 50), --max-temp N (default 250),
 --heater-timeout S (default 120). Type `help` inside control mode.
 

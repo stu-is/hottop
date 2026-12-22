@@ -29,8 +29,8 @@ Header, bytes 0-6, is always `A5 96 A0 B0 01 01 24`.
 |---|---|---|---|
 | 0-6 | header | `A5 96 A0 B0 01 01 24` | verified |
 | 10 | heater | 0-100 (percent) | verified at 0 and 10 only |
-| 11 | none: unused | stays 0 | verified (see below) |
-| 12 | fan | 0-10 | verified at 0 and 5 only |
+| 11 | no effect found | sent as 5 and 10, alone and with cooling: nothing happened; reply stays 0 | observed |
+| 12 | fan (main fan; also runs the cooling fan) | 0-10 | verified at 0 and 5 only |
 | 16 | solenoid (bean drop door) | 0 / 1 | verified |
 | 17 | drum motor | 0 / 1 | verified |
 | 18 | cooling motor | 0 / 1 | verified |
@@ -44,9 +44,16 @@ Notes:
 
 - The reply **echoes the controls** (heater, fan, solenoid, drum, cooling) as
   the roaster currently has them, in the same offsets we use to command them.
-- There is **one fan**, not two. An earlier version of this code assumed a
-  separate "fan" at byte 11. Setting it changed nothing in the reply, and the
-  fan we do control is byte 12. Byte 11 is unused as far as we can tell.
+- **There is one fan control, byte 12, and it also runs the cooling fan.**
+  Hands-on probe results (December 2026): fan = 5 alone started both the main
+  fan and the cooling fan; cooling alone ran only the agitator, no fans; and
+  byte 11 set to 10, alone or together with cooling, did nothing audible. So
+  cooling only blows air when the fan is above 0, and the CLI and UI set fan 10
+  when cooling is turned on. History: byte 11 was first sent as a generic
+  "fan", removed when the reply never echoed it, brought back as a suspected
+  cooling fan, and removed again after this test. Not being echoed was never
+  proof of no effect; this test is what settled it. Whether byte 11 does
+  anything at all is still unknown, only that nothing audible happens.
 - Temperatures are only verified at room temperature (0x0015 = 21 C). That
   they are whole degrees C with no scaling is **inferred** for higher values;
   confirm against a thermometer or Artisan during a real roast.
@@ -87,8 +94,9 @@ would settle it.
 
 ## Unknowns
 
-1. Meaning of byte 19 (always 1) and whether bytes 11 and 20-22, 27-34 are ever non-zero (for
-   example during a roast or when a fault occurs).
+1. Meaning of byte 19 (always 1) and whether bytes 20-22 and 27-34 are ever
+   non-zero (for example during a roast or when a fault occurs). Whether byte
+   11 has any function at all.
 2. Temperature scaling and range above room temperature.
 3. Heater granularity: only 0 and 10 percent tested, and heat output was not
    confirmed from temperature change during the short test.
@@ -117,8 +125,15 @@ all-off, excluding the checksum:
 | solenoid only | 16 |
 | heater 10% + drum + fan 5 | 10, 12, 17 |
 
-The earlier fan test at byte 11 changed nothing at all, which is how the
-"separate fan" was ruled out.
+Observed by ear in the same probe (not visible in the reply):
+
+| Step | What ran |
+|---|---|
+| fan = 5 only | main fan and cooling fan |
+| cooling only | agitator only, no fans |
+| cooling fan only (byte 11 = 10) | nothing |
+| cooling + byte 11 = 10 | agitator only |
+| solenoid only | solenoid, as expected |
 
 `tests/real_packets.rs` re-checks both the decoded state and these byte
 positions against the stored captures on every `cargo test`.
@@ -148,8 +163,12 @@ exercise everything except the serial port.
 
 In `hottop-core/src/safety.rs`, applied to every command before it is sent:
 
-- No heater unless the drum is on and the fan is above 0.
+- No heater unless the drum is on.
 - No heater while cooling is on.
-- Heater clamped to 0-100, fan to 0-10.
+- The main fan is **not** required for heating: the chamber can be heated with
+  the main fan off. (It used to be required; that was removed on request, so
+  the chamber can be preheated without airflow.) The over-temperature trip in
+  the CLI is the protection for that case.
+- Heater clamped to 0-100, fans to 0-10.
 - On repeated errors or on shutdown, the controller sends the safe state:
-  heater 0, fan 10, drum on, cooling on.
+  heater 0, fan 10 (which also runs the cooling fan), drum on, cooling on.

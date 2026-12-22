@@ -17,7 +17,8 @@ pub const REPLY_HEADER: [u8; 7] = [0xA5, 0x96, 0xA0, 0xB0, 0x01, 0x01, 0x24];
 /// Byte offsets within a 36-byte packet.
 pub mod off {
     pub const HEATER: usize = 10; // 0..=100 (%)
-    pub const FAN: usize = 12; // 0..=10; the roaster's only fan (byte 11 does nothing)
+    // byte 11: no effect found (tested at 5 and 10, alone and with cooling); always sent as 0
+    pub const FAN: usize = 12; // 0..=10; main fan, echoed. It also runs the cooling fan.
     pub const SOLENOID: usize = 16; // 0/1, bean drop door
     pub const DRUM: usize = 17; // 0/1
     pub const COOLING: usize = 18; // 0/1
@@ -31,14 +32,15 @@ pub mod off {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Command {
     pub heater: u8, // 0..=100
-    pub fan: u8,    // 0..=10
+    pub fan: u8,    // 0..=10; also drives the cooling fan, so cooling needs fan > 0 to blow air
     pub solenoid: bool,
     pub drum: bool,
     pub cooling: bool,
 }
 
 impl Command {
-    /// Heater off, cooling on, drum on, fan at maximum: where we go on any fault.
+    /// Heater off, cooling on, drum on, fan at maximum (which also runs the
+    /// cooling fan): where we go on any fault.
     pub fn safe_state() -> Self {
         Self { heater: 0, fan: 10, solenoid: false, drum: true, cooling: true }
     }
@@ -208,6 +210,7 @@ mod tests {
         assert_eq!(&b[..7], &COMMAND_HEADER);
         assert_eq!(b[off::HEATER], 70);
         assert_eq!(b[off::FAN], 4);
+        assert_eq!(b[11], 0, "byte 11 is not a control and is always sent as 0");
         assert_eq!(b[off::SOLENOID], 1);
         assert_eq!(b[off::DRUM], 1);
         assert_eq!(b[off::COOLING], 0);
