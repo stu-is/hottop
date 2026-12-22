@@ -1,3 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["hottop-proto", "hottop-core", "hottop-cli"]
+members = ["hottop-proto", "hottop-core", "hottop-cli", "hottop-ui"]
+# Plain `cargo build` / `cargo test` skip the Qt UI so they work without Qt installed.
+# Build the UI explicitly with `cargo run -p hottop-ui`.
+default-members = ["hottop-proto", "hottop-core", "hottop-cli"]

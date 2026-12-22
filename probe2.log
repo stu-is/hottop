@@ -1,0 +1,124 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running `target/debug/hottop-cli --probe --raw /dev/ttyUSB0`
+PROBE MODE
+Make sure the drum is EMPTY, the roaster is on a stable surface, and the chaff tray is in place.
+Power-cycle the roaster before starting so it begins from a clean state.
+Each step changes ONE thing. Note what you hear, see or feel in each step.
+Ready? Type 'yes' to continue: 
+== everything OFF -- drum, fans and cooling should all stop
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |             0   0    0    0    0   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  2    21    21 |             0   0    0    0    0   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  3    21    21 |             0   0    0    0    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  4    21    21 |             0   0    0    0    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  5    21    21 |             0   0    0    0    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+
+== drum only -- drum turns, nothing else
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |             0   0    0    1    0   0 | settling
+     CHANGED [17] 00->01  [35] DC->DD
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  2    21    21 |             0   0    0    1    0   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  3    21    21 |             0   0    0    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  4    21    21 |             0   0    0    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  5    21    21 |             0   0    0    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+
+== fan (byte 11) = 5 only -- note any airflow change
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |             0   0    0    0    0   0 | settling
+     CHANGED [17] 01->00  [35] DD->DC
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  2    21    21 |             0   0    0    0    0   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  3    21    21 |             0   0    0    0    0   0 | DIFFERS
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  4    21    21 |             0   0    0    0    0   0 | DIFFERS
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+  5    21    21 |             0   0    0    0    0   0 | DIFFERS
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DC
+
+== main fan (byte 12) = 5 only -- note any airflow change
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |             0   0    5    0    0   0 | settling
+     CHANGED [12] 00->05  [35] DC->E1
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 05 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 E1
+  2    21    21 |             0   0    5    0    0   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 05 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 E1
+  3    21    21 |             0   0    5    0    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 05 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 E1
+  4    21    21 |             0   0    5    0    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 05 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 E1
+  5    21    21 |             0   0    5    0    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 05 00 00 00 00 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 E1
+
+== cooling only -- cooling tray motor / stirrer
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |             0   0    0    0    1   0 | settling
+     CHANGED [12] 05->00  [18] 00->01  [35] E1->DD
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 01 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  2    21    21 |             0   0    0    0    1   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 01 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  3    21    21 |             0   0    0    0    1   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 01 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  4    21    21 |             0   0    0    0    1   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 01 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  5    21    21 |             0   0    0    0    1   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 00 00 01 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+
+== solenoid only -- a click; the drop door may open
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |             0   0    0    0    0   1 | settling
+     CHANGED [16] 00->01  [18] 01->00
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 01 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  2    21    21 |             0   0    0    0    0   1 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 01 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  3    21    21 |             0   0    0    0    0   1 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 01 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  4    21    21 |             0   0    0    0    0   1 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 01 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+  5    21    21 |             0   0    0    0    0   1 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 00 00 00 00 00 00 01 00 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 DD
+
+HEATER TEST: 10% for about 8 seconds. Keep a hand near the power switch.
+Proceed with heater? Type 'yes' to continue: 
+== heater 10% (drum + main fan on) -- element warms; ET creeps up; feel the exhaust
+  #   BT    ET | reported: heat fan main drum cool sol | status
+  1    21    21 |            10   0    5    1    0   0 | settling
+     CHANGED [10] 00->0A  [12] 00->05  [16] 01->00  [17] 00->01  [35] DD->EC
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  2    21    21 |            10   0    5    1    0   0 | settling
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  3    21    21 |            10   0    5    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  4    21    21 |            10   0    5    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  5    21    21 |            10   0    5    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  6    21    21 |            10   0    5    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  7    21    21 |            10   0    5    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+  8    21    21 |            10   0    5    1    0   0 | match
+     RAW A5 96 A0 B0 01 01 24 00 00 00 0A 00 05 00 00 00 00 01 00 01 00 00 00 00 15 00 15 00 00 00 00 00 00 00 00 EC
+
+==== SUMMARY ====
+everything OFF                     reported state matches
+drum only                          reported state matches
+fan (byte 11) = 5 only             differs: fan 0 (want 5)
+main fan (byte 12) = 5 only        reported state matches
+cooling only                       reported state matches
+solenoid only                      reported state matches
+heater 10% (drum + main fan on)    reported state matches
+
+Also note what you OBSERVED in each step (sound, click, airflow, heat).
+CHANGED lines show which packet bytes moved, which tells us the true reply layout.
+Done. Roaster left in safe state (heater off, cooling + drum on). Power it off at its switch when finished.
